@@ -22,7 +22,7 @@ from pharmacity_chatbot.pharmacity_service import answer_product_question, searc
 
 
 ROOT_DIR = Path(__file__).resolve().parent
-WEB_DIR = ROOT_DIR / "Web_emoji"
+WEB_DIR = ROOT_DIR / "kiosk_ui"
 DATA_DIR = ROOT_DIR / "data"
 CURRENT_ORDERS_XLSX = DATA_DIR / "current_orders.xlsx"
 MEDICINE_ORDERS_JSON = DATA_DIR / "medicine_orders.json"
@@ -1732,7 +1732,7 @@ def run(host: str = "127.0.0.1", port: int = 8000) -> None:
     arduino_manager.start_background_worker()
     dispense_coordinator.start()
     httpd = ThreadingHTTPServer((host, port), RobotAssistantHandler)
-    print(f"Serving Web_emoji at http://{host}:{port}")
+    print(f"Serving kiosk_ui at http://{host}:{port}")
     print(f"Arduino port: {arduino_manager.settings()['port'] or 'not configured'}")
     print(f"Gemini Live model: {os.environ.get('GEMINI_LIVE_MODEL', DEFAULT_GEMINI_LIVE_MODEL)}")
     print(f"Gemini Live voice: {os.environ.get('GEMINI_LIVE_VOICE', 'Kore')}")
