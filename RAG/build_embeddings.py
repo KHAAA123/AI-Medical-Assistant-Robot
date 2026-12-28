@@ -1,4 +1,4 @@
-"""Precompute embeddings cho các entity của hanhphuc.jsonl (chạy offline).
+"""Precompute embeddings cho các entity của bộ dữ liệu bệnh viện (chạy offline).
 
 Sinh ra hai artifact để tầng dense trong `dense_retrieval.py` dùng:
 - `embeddings.npy`  : float32 [n_entities, dim], đã L2-normalize.
@@ -95,7 +95,7 @@ def _pool(token_embeddings: "Any", attention_mask: "Any", pooling: str) -> "Any"
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--jsonl", default=str(default_jsonl_path()), help="Đường dẫn hanhphuc.jsonl.")
+    parser.add_argument("--jsonl", default=str(default_jsonl_path()), help="Đường dẫn file JSONL dữ liệu bệnh viện.")
     parser.add_argument("--model-dir", required=True, help="Thư mục chứa model.onnx và tokenizer.json.")
     parser.add_argument("--out-dir", default=None, help="Nơi lưu artifact (mặc định cùng thư mục jsonl).")
     parser.add_argument("--passage-prefix", default="passage: ", help="Tiền tố cho text entity (E5).")

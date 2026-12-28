@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import re
 import sys
 import unicodedata
@@ -12,17 +13,17 @@ from pathlib import Path
 from typing import Any, Iterable
 
 
-HOTLINE = "1900 6765"
+SAMPLE_JSONL_PATH = Path(__file__).resolve().parent / "sample_hospital.jsonl"
 MIN_RRF_SCORE = 0.10
 MIN_SCORE_TOKEN_COVERAGE = 0.25
 MIN_STRONG_TOKEN_COVERAGE = 0.60
 OUT_OF_SCOPE_ANSWER = (
-    "Mình chỉ hỗ trợ thông tin Bệnh viện Hạnh Phúc và tra cứu sản phẩm thuốc. "
+    "Mình chỉ hỗ trợ thông tin {hospital} và tra cứu sản phẩm thuốc. "
     "Bạn có thể hỏi về khoa, bác sĩ, lịch khám, dịch vụ bệnh viện hoặc một sản phẩm thuốc cụ thể."
 )
 INSUFFICIENT_CONTEXT_ANSWER = (
     "Mình chưa tìm thấy thông tin đủ tin cậy trong dữ liệu bệnh viện hiện có. "
-    f"Vui lòng liên hệ hotline {HOTLINE} để được xác nhận."
+    "Vui lòng liên hệ hotline {hotline} để được xác nhận."
 )
 UNKNOWN_MARKERS = (
     "chưa xác minh",
@@ -34,7 +35,6 @@ UNKNOWN_MARKERS = (
 
 SUPPORTED_DOMAIN_TERMS = (
     "benh vien",
-    "hanh phuc",
     "bac si",
     "bs ",
     "phong kham",
@@ -80,7 +80,6 @@ QUERY_STOPWORDS = {
     "duoc",
     "dich",
     "gi",
-    "hanh",
     "hay",
     "hoc",
     "khong",
@@ -105,7 +104,6 @@ QUERY_STOPWORDS = {
     "vu",
     "vien",
     "voi",
-    "phuc",
 }
 
 ENTITY_TYPE_LABELS = {
@@ -137,8 +135,8 @@ def tokenize(text: Any) -> list[str]:
     return re.findall(r"[a-z0-9]+", normalize_text(text))
 
 
-def meaningful_tokens(text: Any) -> set[str]:
-    return {token for token in tokenize(text) if len(token) > 1 and token not in QUERY_STOPWORDS}
+def meaningful_tokens(text: Any, stopwords: Iterable[str] = QUERY_STOPWORDS) -> set[str]:
+    return {token for token in tokenize(text) if len(token) > 1 and token not in stopwords}
 
 
 def normalized_phrase_in_text(phrase: str, text: str) -> bool:
@@ -200,6 +198,15 @@ def has_uncertain_data(entity: "RagEntity") -> bool:
         )
     )
     return any(normalize_text(marker) in haystack for marker in UNKNOWN_MARKERS)
+
+
+@dataclass(frozen=True)
+class HospitalProfile:
+    """Hospital name and hotline, read from the first hospital_info record."""
+
+    name: str
+    short_name: str
+    hotline: str
 
 
 @dataclass(frozen=True)
@@ -270,9 +277,14 @@ class RagEngine:
         self.jsonl_path = Path(jsonl_path)
         self.entities = load_entities(self.jsonl_path)
         self.by_id = {entity.entity_id: entity for entity in self.entities}
+        self.hospital = hospital_profile(entity.raw for entity in self.entities)
+        # The hospital's own name marks a query as in scope, but it says nothing about
+        # which record is relevant, so it is also ignored when tokens are compared.
+        self.domain_terms = (*SUPPORTED_DOMAIN_TERMS, normalize_text(self.hospital.short_name))
+        self.stopwords = QUERY_STOPWORDS.union(tokenize(self.hospital.short_name))
         self.bm25 = BM25Index(self.entities)
         self.alias_index = self._build_alias_index()
-        self.domain_alias_tokens = meaningful_tokens(" ".join(self.alias_index))
+        self.domain_alias_tokens = meaningful_tokens(" ".join(self.alias_index), self.stopwords)
         self.dense = self._load_dense() if enable_dense else None
 
     def _load_dense(self):
@@ -368,19 +380,19 @@ class RagEngine:
         normalized_query = normalize_text(query)
         if not normalized_query:
             return False
-        if any(normalized_phrase_in_text(term, normalized_query) for term in SUPPORTED_DOMAIN_TERMS):
+        if any(normalized_phrase_in_text(term, normalized_query) for term in self.domain_terms):
             return True
         if self._exact_rank(query):
             return True
         if any(normalized_phrase_in_text(term, normalized_query) for term in AMBIGUOUS_DOMAIN_TERMS):
-            ambiguous_tokens = meaningful_tokens(" ".join(AMBIGUOUS_DOMAIN_TERMS))
-            distinctive_tokens = meaningful_tokens(query) - ambiguous_tokens
+            ambiguous_tokens = meaningful_tokens(" ".join(AMBIGUOUS_DOMAIN_TERMS), self.stopwords)
+            distinctive_tokens = meaningful_tokens(query, self.stopwords) - ambiguous_tokens
             return len(distinctive_tokens.intersection(self.domain_alias_tokens)) >= 1
         return False
 
     def result_confidence(self, query: str, result: SearchResult) -> tuple[bool, float]:
-        query_terms = meaningful_tokens(query)
-        entity_terms = meaningful_tokens(result.entity.retrieval_text)
+        query_terms = meaningful_tokens(query, self.stopwords)
+        entity_terms = meaningful_tokens(result.entity.retrieval_text, self.stopwords)
         coverage = len(query_terms.intersection(entity_terms)) / max(len(query_terms), 1)
         has_alias_evidence = any(reason.startswith("alias:") for reason in result.reasons)
         accepted = (
@@ -448,7 +460,7 @@ class RagEngine:
             boundary = (
                 "Mình chỉ hỗ trợ tra cứu và hướng dẫn thông tin bệnh viện, không chẩn đoán "
                 "hoặc kê đơn. Nếu bạn có triệu chứng cần đánh giá, hãy liên hệ bác sĩ hoặc "
-                f"gọi hotline {HOTLINE} để được hướng dẫn đặt lịch."
+                f"gọi hotline {self.hospital.hotline} để được hướng dẫn đặt lịch."
             )
             return {
                 "intent": intent,
@@ -464,7 +476,7 @@ class RagEngine:
                 "intent": "out_of_scope",
                 "status": "out_of_scope",
                 "grounded": False,
-                "answer": OUT_OF_SCOPE_ANSWER,
+                "answer": OUT_OF_SCOPE_ANSWER.format(hospital=self.hospital.name),
                 "requires_hardware_confirmation": False,
                 "contexts": [],
             }
@@ -478,12 +490,12 @@ class RagEngine:
                 "intent": intent,
                 "status": "insufficient_context",
                 "grounded": False,
-                "answer": INSUFFICIENT_CONTEXT_ANSWER,
+                "answer": INSUFFICIENT_CONTEXT_ANSWER.format(hotline=self.hospital.hotline),
                 "requires_hardware_confirmation": False,
                 "contexts": [],
             }
 
-        answer = build_grounded_answer(query, results, voice=voice)
+        answer = build_grounded_answer(query, results, hotline=self.hospital.hotline, voice=voice)
         return {
             "intent": intent,
             "status": "grounded",
@@ -673,8 +685,21 @@ class RagEngine:
         return sorted(by_id.values(), key=lambda item: (-item.score, item.entity.entity_id))[:limit]
 
 
+def hospital_profile(records: Iterable[dict[str, Any]]) -> HospitalProfile:
+    raw = next((record for record in records if record.get("entity_type") == "hospital_info"), None)
+    hotline = (raw or {}).get("booking_hotline") or (raw or {}).get("hotline")
+    if not raw or not raw.get("canonical_name") or not hotline:
+        raise ValueError("The dataset needs a hospital_info record with canonical_name and hotline.")
+    prefix = "Bệnh viện "
+    names = [raw["canonical_name"], *(raw.get("aliases") or [])]
+    # "Bệnh viện Demo" is preferred to "Bệnh viện Đa khoa Demo": it is what people say.
+    name = min((item for item in names if item.startswith(prefix)), key=len, default=names[0])
+    short_name = name[len(prefix) :] if name.startswith(prefix) else name
+    return HospitalProfile(name=name, short_name=short_name, hotline=hotline)
+
+
 def load_entities(path: str | Path) -> list[RagEntity]:
-    entities = []
+    records = []
     seen_ids: set[str] = set()
     with Path(path).open("r", encoding="utf-8") as handle:
         for line_no, line in enumerate(handle, start=1):
@@ -687,11 +712,12 @@ def load_entities(path: str | Path) -> list[RagEntity]:
             if entity_id in seen_ids:
                 raise ValueError(f"Duplicate entity_id {entity_id!r} at line {line_no}")
             seen_ids.add(entity_id)
-            entities.append(build_entity(raw))
-    return entities
+            records.append(raw)
+    hotline = hospital_profile(records).hotline
+    return [build_entity(raw, hotline) for raw in records]
 
 
-def build_entity(raw: dict[str, Any]) -> RagEntity:
+def build_entity(raw: dict[str, Any], hotline: str) -> RagEntity:
     aliases = tuple(str(item) for item in raw.get("aliases") or [])
     metadata = {
         "entity_type": raw.get("entity_type"),
@@ -721,7 +747,7 @@ def build_entity(raw: dict[str, Any]) -> RagEntity:
         canonical_name=raw.get("canonical_name", raw["entity_id"]),
         aliases=aliases,
         retrieval_text=" ".join(flatten_value(part) for part in retrieval_parts if part),
-        answer_context=build_answer_context(raw),
+        answer_context=build_answer_context(raw, hotline),
         metadata=metadata,
         raw=raw,
         verification_status=raw.get("verification_status", ""),
@@ -729,7 +755,7 @@ def build_entity(raw: dict[str, Any]) -> RagEntity:
     )
 
 
-def build_answer_context(raw: dict[str, Any]) -> str:
+def build_answer_context(raw: dict[str, Any], hotline: str) -> str:
     entity_type = raw.get("entity_type")
     name = raw.get("canonical_name", "")
     summary = raw.get("summary_text", "")
@@ -746,7 +772,7 @@ def build_answer_context(raw: dict[str, Any]) -> str:
     if entity_type == "doctor_schedule":
         return unique_sentences(
             f"{name}: {raw.get('schedule')} "
-            f"Đặt lịch qua hotline {raw.get('booking_hotline') or HOTLINE}. "
+            f"Đặt lịch qua hotline {raw.get('booking_hotline') or hotline}. "
             f"{raw.get('fee_note') or ''}"
         )
 
@@ -774,7 +800,7 @@ def build_answer_context(raw: dict[str, Any]) -> str:
         return unique_sentences(
             f"{name}.",
             f"Địa chỉ: {raw.get('address')}.",
-            f"Hotline/đặt lịch: {raw.get('booking_hotline') or raw.get('hotline') or HOTLINE}.",
+            f"Hotline/đặt lịch: {raw.get('booking_hotline') or raw.get('hotline') or hotline}.",
             f"Giờ khám ngoại trú: {outpatient_hours}." if outpatient_hours else "",
             f"Cấp cứu: {emergency_hours}." if emergency_hours else "",
         )
@@ -807,7 +833,13 @@ def related_entity_ids(entity: RagEntity) -> list[str]:
     return list(dict.fromkeys(related))
 
 
-def build_grounded_answer(query: str, results: list[SearchResult], *, voice: bool = False) -> str:
+def build_grounded_answer(
+    query: str,
+    results: list[SearchResult],
+    *,
+    hotline: str,
+    voice: bool = False,
+) -> str:
     top = results[0]
     entity = top.entity
     parts = [entity.answer_context]
@@ -822,10 +854,10 @@ def build_grounded_answer(query: str, results: list[SearchResult], *, voice: boo
 
     if top.needs_confirmation:
         current_text = " ".join(parts)
-        if HOTLINE in current_text:
+        if hotline in current_text:
             parts.append("Một phần thông tin cần được xác nhận lại trực tiếp với bệnh viện.")
         else:
-            parts.append(f"Một phần thông tin cần xác nhận lại với bệnh viện qua hotline {HOTLINE}.")
+            parts.append(f"Một phần thông tin cần xác nhận lại với bệnh viện qua hotline {hotline}.")
 
     if voice:
         compact = unique_sentences(*parts)
@@ -897,16 +929,23 @@ def rag_answer(
 
 
 def default_jsonl_path() -> Path:
-    return Path(__file__).resolve().parent / "hanhphuc.jsonl"
+    """Dataset named by HOSPITAL_DATA_PATH, or the bundled fictional sample.
+
+    A relative path is resolved from the repository root.
+    """
+    configured = os.environ.get("HOSPITAL_DATA_PATH", "").strip()
+    if not configured:
+        return SAMPLE_JSONL_PATH
+    return SAMPLE_JSONL_PATH.parent.parent / Path(configured).expanduser()
 
 
 def main(argv: Iterable[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
 
-    parser = argparse.ArgumentParser(description="Search the Hanh Phuc hospital RAG dataset.")
+    parser = argparse.ArgumentParser(description="Search the hospital RAG dataset.")
     parser.add_argument("query", nargs="*", help="Vietnamese user query.")
-    parser.add_argument("--jsonl", default=str(default_jsonl_path()), help="Path to hanhphuc.jsonl.")
+    parser.add_argument("--jsonl", default=str(default_jsonl_path()), help="Path to the hospital JSONL dataset.")
     parser.add_argument("--top-k", type=int, default=5)
     parser.add_argument("--voice", action="store_true", help="Return compact voice-oriented answer.")
     parser.add_argument("--json", action="store_true", help="Print JSON output.")

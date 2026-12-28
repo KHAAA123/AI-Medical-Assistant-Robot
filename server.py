@@ -17,7 +17,7 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
-from RAG.rag_engine import rag_answer
+from RAG.rag_engine import get_engine, rag_answer
 from pharmacity_chatbot.pharmacity_service import answer_product_question, search_products
 
 
@@ -1299,6 +1299,7 @@ class RobotAssistantHandler(SimpleHTTPRequestHandler):
                 "token": token_name,
                 "model": model,
                 "voice": voice,
+                "hospital_name": get_engine().hospital.name,
                 "expires_in_seconds": 1800,
             }
         )
@@ -1581,7 +1582,7 @@ def gemini_rag_function_declaration() -> dict:
     return {
         "name": "rag_answer",
         "description": (
-            "Tra cứu dữ liệu Bệnh viện Hạnh Phúc bằng RAG. Bắt buộc gọi tool này trước khi trả lời "
+            f"Tra cứu dữ liệu {get_engine().hospital.name} bằng RAG. Bắt buộc gọi tool này trước khi trả lời "
             "các câu hỏi về địa chỉ, hotline, giờ làm việc, khoa, bác sĩ, lịch khám, gói dịch vụ, "
             "chi phí, tiện ích, chính sách hoặc yêu cầu lấy thuốc."
         ),
@@ -1627,8 +1628,9 @@ def gemini_pharmacity_function_declaration() -> dict:
 
 
 def build_gemini_live_instructions() -> str:
+    hospital = get_engine().hospital.name
     return (
-        "Bạn là KungKung, trợ lý voice song ngữ Việt-Anh cho webapp robot y tế của Bệnh viện Hạnh Phúc. "
+        f"Bạn là KungKung, trợ lý voice song ngữ Việt-Anh cho webapp robot y tế của {hospital}. "
         "Ở đầu mỗi cuộc hội thoại, hãy xác định ngôn ngữ từ phát ngôn có ý nghĩa đầu tiên của người dùng "
         "rồi khóa ngôn ngữ trả lời là tiếng Việt hoặc tiếng Anh. "
         "Nếu phát ngôn đầu tiên quá ngắn, chỉ là tên riêng, hoặc trộn tiếng Việt với tiếng Anh, mặc định khóa tiếng Việt. "
@@ -1641,7 +1643,7 @@ def build_gemini_live_instructions() -> str:
         "nhưng giữ nguyên tên riêng, tên thuốc, số liệu và mã định danh; tham số query gửi vào tool phải là tiếng Việt. "
         "Khi người dùng hỏi thông tin bệnh viện, khoa, bác sĩ, lịch khám, gói dịch vụ, tiện ích, "
         "chính sách hoặc yêu cầu lấy thuốc/điều khiển thiết bị, hãy gọi tool rag_answer trước rồi chỉ dựa trên kết quả tool để trả lời. "
-        "Không trả lời kiến thức tổng quát ngoài phạm vi Bệnh viện Hạnh Phúc và tra cứu sản phẩm thuốc. "
+        f"Không trả lời kiến thức tổng quát ngoài phạm vi {hospital} và tra cứu sản phẩm thuốc. "
         "Nếu câu hỏi ngoài phạm vi, hãy nói rõ giới hạn và gợi ý các chủ đề được hỗ trợ, không suy đoán và không nhắc hotline. "
         "Kết quả tool có thể bằng tiếng Việt; hãy chuyển sang ngôn ngữ đang khóa một cách trung thành và không thêm dữ kiện. "
         "Nếu rag_answer trả grounded=false, phải giữ đúng ý nghĩa trường answer; chỉ được dịch sang ngôn ngữ đang khóa, "
@@ -1707,10 +1709,15 @@ def create_gemini_ephemeral_token(api_key: str, model: str, voice: str) -> str:
 
 def run(host: str = "127.0.0.1", port: int = 8000) -> None:
     os.chdir(ROOT_DIR)
+    try:
+        engine = get_engine()
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"Cannot load the hospital data: {exc}. Check HOSPITAL_DATA_PATH in .env.") from exc
     arduino_manager.start_background_worker()
     dispense_coordinator.start()
     httpd = ThreadingHTTPServer((host, port), RobotAssistantHandler)
     print(f"Serving kiosk_ui at http://{host}:{port}")
+    print(f"Hospital data: {engine.hospital.name}, {len(engine.entities)} records from {engine.jsonl_path}")
     print(f"Arduino port: {arduino_manager.settings()['port'] or 'not configured'}")
     print(f"Gemini Live model: {os.environ.get('GEMINI_LIVE_MODEL', DEFAULT_GEMINI_LIVE_MODEL)}")
     print(f"Gemini Live voice: {os.environ.get('GEMINI_LIVE_VOICE', 'Kore')}")

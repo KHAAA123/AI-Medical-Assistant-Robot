@@ -413,6 +413,21 @@ class ConfigurationAndHeaderTests(unittest.TestCase):
         self.assertIn("tham số query gửi vào tool phải là tiếng Việt", instructions)
         self.assertIn("chỉ được dịch sang ngôn ngữ đang khóa", instructions)
 
+    def test_assistant_uses_the_hospital_name_of_the_dataset(self):
+        hospital = mock.Mock(hospital=mock.Mock())
+        hospital.hospital.name = "Bệnh viện Kiểm Thử"
+        with mock.patch.object(server, "get_engine", return_value=hospital):
+            self.assertIn("Bệnh viện Kiểm Thử", server.build_gemini_live_instructions())
+            self.assertIn("Bệnh viện Kiểm Thử", server.gemini_rag_function_declaration()["description"])
+            with mock.patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}), mock.patch.object(
+                server, "create_gemini_ephemeral_token", return_value="tokens/test"
+            ), running_server(server.RobotAssistantHandler) as base_url:
+                request = Request(f"{base_url}/robot/api/gemini/ephemeral-token", data=b"", method="POST")
+                response, payload = read_response(request)
+
+        self.assertEqual(response.status, 200)
+        self.assertEqual(payload["hospital_name"], "Bệnh viện Kiểm Thử")
+
     def test_gemini_live_tool_queries_require_vietnamese_lookup_text(self):
         rag_description = server.gemini_rag_function_declaration()["parameters"]["properties"]["query"][
             "description"

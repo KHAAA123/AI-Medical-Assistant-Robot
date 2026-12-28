@@ -1,2 +1,1 @@
-"""RAG utilities for the Hanh Phuc hospital assistant."""
-
+"""RAG utilities for the hospital assistant."""

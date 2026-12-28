@@ -1,6 +1,12 @@
-# Hanh Phuc RAG Engine
+# Hospital RAG Engine
 
-Module này triển khai nền RAG local nhẹ cho `hanhphuc.jsonl`, bám theo `docs/PROJECT_GOALS.md`: trả lời dựa trên dữ liệu bệnh viện, ưu tiên đúng và rõ, không chẩn đoán/kê đơn, và không tự kích hoạt Arduino.
+Module này triển khai nền RAG local nhẹ cho dữ liệu bệnh viện dạng JSONL, bám theo `docs/PROJECT_GOALS.md`: trả lời dựa trên dữ liệu bệnh viện, ưu tiên đúng và rõ, không chẩn đoán/kê đơn, và không tự kích hoạt Arduino.
+
+## Dữ liệu
+
+`sample_hospital.jsonl` là bộ dữ liệu mẫu hư cấu: tên bệnh viện, bác sĩ, giá và số điện thoại đều được đặt ra để minh họa. Để dùng dữ liệu khác, đặt file JSONL có cùng cấu trúc vào thư mục `data/` (Git bỏ qua thư mục này) rồi khai báo `HOSPITAL_DATA_PATH` trong `.env`. Tên bệnh viện và hotline được lấy từ bản ghi `hospital_info` đầu tiên của bộ dữ liệu.
+
+Lệnh `python -m RAG.rag_engine` không đọc `.env`, nên khi thử dữ liệu khác hãy thêm `--jsonl data/hospital.jsonl`.
 
 ## Thành phần đã có
 
@@ -16,9 +22,9 @@ Module này triển khai nền RAG local nhẹ cho `hanhphuc.jsonl`, bám theo `
 ## Cách chạy nhanh
 
 ```powershell
-python -m RAG.rag_engine "Bệnh viện Hạnh Phúc ở đâu?"
-python -m RAG.rag_engine "lịch khám bác sĩ Nhật Nam" --voice
-python -m RAG.rag_engine "Gói IVF Advanced giá bao nhiêu?" --json
+python -m RAG.rag_engine "Bệnh viện Demo ở đâu?"
+python -m RAG.rag_engine "lịch khám bác sĩ Ví Dụ" --voice
+python -m RAG.rag_engine "Gói Tim mạch Nâng cao giá bao nhiêu?" --json
 python -m unittest RAG.test_rag_engine -v
 ```
 
@@ -29,8 +35,8 @@ Realtime voice agent nên gọi `rag_search()` trước khi trả lời câu h�
 ```python
 from RAG.rag_engine import rag_search, rag_answer
 
-search_payload = rag_search("lịch khám bác sĩ Nhật Nam", top_k=5)
-answer_payload = rag_answer("lịch khám bác sĩ Nhật Nam", voice=True)
+search_payload = rag_search("lịch khám bác sĩ Ví Dụ", top_k=5)
+answer_payload = rag_answer("lịch khám bác sĩ Ví Dụ", voice=True)
 ```
 
 `rag_search()` trả về context đã xếp hạng:
@@ -58,7 +64,7 @@ Nếu `requires_hardware_confirmation = true`, UI chỉ được mở màn hình
 2. UI giữ trạng thái theo `docs/STYLE_GUIDE.md`: `idle`, `listening`, `processing`, `speaking`, `error`.
 3. Khi người dùng hỏi về bệnh viện, realtime agent gọi backend tool `rag_search(query, intent, filters)`.
 4. Agent chỉ trả lời dựa trên `answer_context` đã trả về.
-5. Nếu context có `needs_confirmation`, câu trả lời phải nhắc xác nhận qua hotline `1900 6765`.
+5. Nếu context có `needs_confirmation`, câu trả lời phải nhắc xác nhận qua hotline của bệnh viện.
 6. Nếu voice yêu cầu lấy thuốc, backend trả `requires_hardware_confirmation = true`; frontend mở màn hình xác nhận trước khi gửi lệnh thiết bị.
 
 ## Nâng cấp tiếp theo
