@@ -1,164 +1,152 @@
-# Setup day phan cung Arduino cho khay thuoc
+# Arduino wiring guide for the medicine trays and doors
 
-Tai lieu nay bam theo sketch [`Khay.ino`](./Khay.ino). Arduino dieu khien:
+This guide describes the combined sketch [`Cua_Khay.ino`](Cua_Khay/Cua_Khay.ino), which is the one the web app talks to. The folder also has two single-purpose sketches: [`Khay.ino`](Khay/Khay.ino) for the tray only and [`Cua.ino`](Cua/Cua.ino) for the doors only. In Vietnamese, *khay* means tray and *cửa* means door.
 
-- 1 dong co buoc xoay khay thuoc qua driver kieu `STEP/DIR`.
-- 3 dong co DC dieu khien 3 cua bang module L298N.
-- 6 cong tac hanh trinh, moi cua co 1 cong tac mo va 1 cong tac dong.
+The Arduino controls:
 
-## 1. Bang chan Arduino
+- one stepper motor that rotates the medicine tray, through a `STEP/DIR` driver;
+- three DC motors for three doors, through L298N modules;
+- six limit switches, one for "open" and one for "closed" on each door.
 
-| Chuc nang | Chan Arduino | Dau noi phan cung |
+> Door 3, the medical-supply door, is locked in the current firmware. Its wiring is listed below, but every command for it returns `ERROR:supply door temporarily locked`.
+
+## 1. Pin map
+
+| Function | Arduino pin | Connects to |
 | --- | --- | --- |
-| Step khay | `D3` | `STEP` / `PUL` cua driver stepper |
-| Direction khay | `D2` | `DIR` cua driver stepper |
-| Enable khay | `D4` | `ENA-` cua TB6600 (`ENA+` noi `5V`) |
-| Cua 1 IN1 | `D5` | L298N module 1 `IN1` |
-| Cua 1 IN2 | `D6` | L298N module 1 `IN2` |
-| Cua 2 IN1 | `D9` | L298N module 1 `IN3` |
-| Cua 2 IN2 | `D10` | L298N module 1 `IN4` |
-| Cua 3 IN1 | `D11` | L298N module 2 `IN1` |
-| Cua 3 IN2 | `D12` | L298N module 2 `IN2` |
-| Cong tac mo cua 1 | `A0` | 1 dau cong tac, dau con lai vao `GND` |
-| Cong tac dong cua 1 | `A1` | 1 dau cong tac, dau con lai vao `GND` |
-| Cong tac mo cua 2 | `A2` | 1 dau cong tac, dau con lai vao `GND` |
-| Cong tac dong cua 2 | `A3` | 1 dau cong tac, dau con lai vao `GND` |
-| Cong tac mo cua 3 | `A4` | 1 dau cong tac, dau con lai vao `GND` |
-| Cong tac dong cua 3 | `A5` | 1 dau cong tac, dau con lai vao `GND` |
+| Tray step | `D3` | `STEP` / `PUL` on the stepper driver |
+| Tray direction | `D2` | `DIR` on the stepper driver |
+| Tray enable | `D4` | `ENA-` on the TB6600 (`ENA+` goes to `5V`) |
+| Door 1 IN1 | `D5` | L298N module 1, `IN1` |
+| Door 1 IN2 | `D6` | L298N module 1, `IN2` |
+| Door 2 IN1 | `D9` | L298N module 1, `IN3` |
+| Door 2 IN2 | `D10` | L298N module 1, `IN4` |
+| Door 3 IN1 | `D11` | L298N module 2, `IN1` |
+| Door 3 IN2 | `D12` | L298N module 2, `IN2` |
+| Door 1 open switch | `A0` | One side of the switch, the other side to `GND` |
+| Door 1 closed switch | `A1` | One side of the switch, the other side to `GND` |
+| Door 2 open switch | `A2` | One side of the switch, the other side to `GND` |
+| Door 2 closed switch | `A3` | One side of the switch, the other side to `GND` |
+| Door 3 open switch | `A4` | One side of the switch, the other side to `GND` |
+| Door 3 closed switch | `A5` | One side of the switch, the other side to `GND` |
 
-## 2. Dong co buoc xoay khay
+## 2. Tray stepper motor
 
-Sketch hien tai khong dieu khien dong co buoc bang L298N. Can dung driver co chan `STEP` va `DIR`, vi du A4988, DRV8825 hoac TB6600.
+The sketch does not drive the stepper through an L298N. Use a driver with `STEP` and `DIR` inputs, such as an A4988, DRV8825 or TB6600.
 
-Ket noi:
+Connections:
 
-- Arduino `D3` -> driver `STEP` / `PUL`
-- Arduino `D2` -> driver `DIR`
-- Arduino `D4` -> driver `ENA-`; driver `ENA+` -> Arduino `5V`
-- Arduino `GND` -> driver `GND`
-- Nguon rieng cua motor -> nguon cong suat cua driver
-- 2 cuon day cua motor buoc -> cac ngo ra motor cua driver
+- Arduino `D3` to driver `STEP` / `PUL`
+- Arduino `D2` to driver `DIR`
+- Arduino `D4` to driver `ENA-`, and driver `ENA+` to Arduino `5V`
+- Arduino `GND` to driver `GND`
+- Separate motor supply to the driver's power input
+- The two motor coils to the driver's motor outputs
 
-Trong sketch, `stepsPerRevolution = 1600`, nen cau hinh microstep tren driver de 1 vong quay tuong ung 1600 xung.
+The sketch uses `MOTOR_PULSES_PER_REV = 1600`, so set the driver's microstepping to 1600 pulses per motor revolution. `GEAR_RATIO_X = 2.30` is the ratio between the motor and the tray.
 
-Khi reset, D4 dat driver vao trang thai tha motor de co the xoay khay cham bang tay.
-Lenh `CALIBRATE:1` bat ENA va khoa khay; `TRAY:RELEASE` huy moc K1 va tha motor.
-Neu module TB6600 co logic ENA nguoc, doi `STEPPER_ENABLE_ACTIVE_LEVEL` trong
-`Cua_Khay.ino` sau khi thu khong tai. ENA chi tat ngo ra motor, khong cat nguon driver.
+After a reset, `D4` puts the driver in the released state, so the tray can be turned slowly by hand. `CALIBRATE:1` enables the driver and holds the tray. `TRAY:RELEASE` clears the K1 reference and releases the motor. If your TB6600 uses the opposite enable logic, change `STEPPER_ENABLE_ACTIVE_LEVEL` in `Cua_Khay.ino` after a test without load. The enable pin only switches off the motor outputs. It does not cut the driver's power.
 
-## 3. Module L298N cho cua 1 va cua 2
+## 3. L298N module for doors 1 and 2
 
-Dung module L298N thu nhat:
-
-| Arduino | L298N module 1 | Thiet bi |
+| Arduino | L298N module 1 | Device |
 | --- | --- | --- |
-| `D5` | `IN1` | Cua 1 |
-| `D6` | `IN2` | Cua 1 |
-| Motor cua 1 | `OUT1/OUT2` | Dong co cua 1 |
-| `D9` | `IN3` | Cua 2 |
-| `D10` | `IN4` | Cua 2 |
-| Motor cua 2 | `OUT3/OUT4` | Dong co cua 2 |
+| `D5` | `IN1` | Door 1 |
+| `D6` | `IN2` | Door 1 |
+| Door 1 motor | `OUT1/OUT2` | Door 1 motor |
+| `D9` | `IN3` | Door 2 |
+| `D10` | `IN4` | Door 2 |
+| Door 2 motor | `OUT3/OUT4` | Door 2 motor |
 
-Giu jumper `ENA` va `ENB` tren L298N, hoac noi `ENA/ENB` len 5V, vi sketch dang dieu toc bang PWM truc tiep tren cac chan `IN`.
+Keep the `ENA` and `ENB` jumpers on the L298N, or wire both to 5V, because the sketch controls the speed with PWM directly on the `IN` pins.
 
-## 4. Module L298N cho cua 3
+## 4. L298N module for door 3
 
-Dung module L298N thu hai:
-
-| Arduino | L298N module 2 | Thiet bi |
+| Arduino | L298N module 2 | Device |
 | --- | --- | --- |
-| `D11` | `IN1` | Cua 3 |
-| `D12` | `IN2` | Cua 3 |
-| Motor cua 3 | `OUT1/OUT2` | Dong co cua 3 |
+| `D11` | `IN1` | Door 3 |
+| `D12` | `IN2` | Door 3 |
+| Door 3 motor | `OUT1/OUT2` | Door 3 motor |
 
-Luu y: tren Arduino Uno, `D12` khong phai chan PWM, nen chieu reverse cua motor 3 se chay theo muc digital bat/tat.
+On an Arduino Uno, `D12` is not a PWM pin, so the reverse direction of door 3 can only be switched fully on or off.
 
-## 5. Cong tac hanh trinh
+## 5. Limit switches
 
-Sketch khai bao cac chan cong tac la `INPUT_PULLUP`, vi vay khong can dien tro keo ngoai. Moi cong tac dau nhu sau:
+The switch pins are declared as `INPUT_PULLUP`, so no external pull-up resistors are needed. Wire each switch like this:
 
-- Mot dau cong tac -> chan Arduino tuong ung `A0` den `A5`.
-- Dau con lai -> `GND`.
-- Nen dung cap chan `COM` va `NO` cua cong tac.
+- one side to its Arduino pin, `A0` to `A5`;
+- the other side to `GND`;
+- use the `COM` and `NO` contacts.
 
-Trang thai dung voi sketch:
+The sketch expects:
 
-- Khong nhan cong tac: Arduino doc `HIGH`.
-- Nhan cong tac: Arduino doc `LOW`.
+- switch not pressed: the pin reads `HIGH`;
+- switch pressed: the pin reads `LOW`.
 
-Neu dung cong tac loai `NC`, logic se nguoc voi sketch va can sua code hoac doi cach dau day.
+With `NC` contacts the logic is reversed, so the code or the wiring has to change.
 
-## 6. Nguon va GND chung
+## 6. Power and common ground
 
-- Khong cap dong co tu chan 5V cua Arduino.
-- Dung nguon rieng phu hop cho dong co DC va dong co buoc.
-- Noi chung tat ca `GND`: Arduino, L298N module 1, L298N module 2 va driver stepper.
-- Neu driver/module co chan 5V logic rieng, dau theo tai lieu cua module dang dung; khong dau nguon cong suat motor vao chan 5V cua Arduino.
+- Do not power any motor from the Arduino's 5V pin.
+- Use a separate supply that suits the DC motors and the stepper motor.
+- Connect all `GND` lines together: Arduino, both L298N modules and the stepper driver.
+- If a module has its own 5V logic pin, follow that module's documentation. Never connect the motor supply to the Arduino's 5V pin.
 
-## 7. Hanh vi khi khoi dong
+## 7. Behaviour at start-up
 
-Khi Arduino khoi dong, sketch tu dong goi `closeAllDoorsOnStartup()`:
+When the Arduino starts, the sketch calls `closeAllDoorsOnStartup()`:
 
-- Cua 1 dong den khi cong tac `A1` bi nhan.
-- Cua 2 dong den khi cong tac `A3` bi nhan.
-- Cua 3 dong den khi cong tac `A5` bi nhan.
-- Neu cua nao da dang nhan cong tac dong thi sketch bo qua cua do, khong kich motor.
+- Door 1 closes until switch `A1` is pressed.
+- Door 2 closes until switch `A3` is pressed.
+- A door whose "closed" switch is already pressed is skipped, and its motor does not run.
 
-Truoc khi cap nguon test, can lap dung 3 cong tac dong cua. Neu khong, motor co the chay den khi timeout 15 giay.
+It then prints `READY`, or `READY:ERROR` if a door did not close. Install the "closed" switches before powering the motors for a test. Without them, a motor can run until the 15-second timeout.
 
-## 8. Lenh test qua Serial Monitor
+## 8. Test commands in the Serial Monitor
 
-Thiet lap Serial Monitor:
+Settings: baud rate `9600`, line ending "Newline".
 
-- Baud rate: `9600`
-- Line ending: newline
-
-Lenh test:
-
-| Lenh | Tac dung | Phan hoi mong doi |
+| Command | Action | Expected reply |
 | --- | --- | --- |
-| `PING` | Kiem tra ket noi | `DONE:PONG` |
-| `STATUS` | Doc trang thai 3 cua va 6 CTHT | `STATUS:D1=...,D2=...,D3=...,A0=...` |
-| `CALIBRATE:1` | Xac nhan co cau dang o K1 sau khi dat tay | `DONE:CALIBRATE` |
-| `TRAY:RELEASE` | Huy moc K1 va tha motor de can chinh lai | `DONE:TRAY_RELEASE` |
-| `HOME` | Dong tuan tu 3 cua ve CTHT dong | `DONE:HOME` |
-| `TRAY:1` | Xoay khay den slot 1 | `DONE:TRAY` |
-| `DOOR:1:OPEN` | Mo cua 1 | `DONE:DOOR` |
-| `DOOR:1:CLOSE` | Dong cua 1 | `DONE:DOOR` |
-| `DISPENSE:1:1` | Xoay slot 1 va mo cua 1 | `DONE:DISPENSE` |
+| `PING` | Check the connection | `DONE:PONG` |
+| `STATUS` | Read the doors, the six switches and the tray | `STATUS:D1=...,D2=...,D3=...,A0=...` |
+| `CALIBRATE:1` | Confirm that the tray has been turned to K1 by hand | `DONE:CALIBRATE` |
+| `TRAY:RELEASE` | Clear the K1 reference and release the motor | `DONE:TRAY_RELEASE` |
+| `HOME` | Close doors 1 and 2, one after the other | `DONE:HOME` |
+| `TRAY:1` | Rotate the tray to slot 1 | `DONE:TRAY` |
+| `DOOR:1:OPEN` | Open door 1 | `DONE:DOOR` |
+| `DOOR:1:CLOSE` | Close door 1 | `DONE:DOOR` |
+| `DISPENSE:1:1` | Rotate to slot 1 and open door 1 | `DONE:DISPENSE` |
 
-Voi sketch `Cua_Khay.ino`, `STATUS` co them `T`, `TCAL` va `TBUSY`. Sau moi lan reset,
-web phai gui `CALIBRATE:1` sau khi bac si da kiem tra co cau o K1; truoc do cac lenh
-`TRAY` va `DISPENSE` se bi tu choi. `STATUS` tra them `TEN=0/1` de cho biet
-driver dang tha hay dang giu khay.
+`STATUS` also reports the tray: `T` is the current slot, `TCAL` shows whether K1 has been confirmed, `TEN` shows whether the driver holds the tray (`1`) or has released it (`0`), and `TBUSY` shows whether the tray is moving.
 
-Cac lenh test nhanh cu van duoc ho tro:
+After every reset, the web app must send `CALIBRATE:1` once a doctor has checked that the tray is at K1. Until then, `TRAY` and `DISPENSE` commands are rejected. The tray also refuses to move while a door is open.
 
-- `O1`, `C1`
-- `O2`, `C2`
-- `O3`, `C3`
-- So `1` den `8` de xoay khay theo slot.
+Short commands for quick tests:
 
-## 9. Xu ly neu chay nguoc hoac khong dung
+- `O1`, `C1`, `O2`, `C2`: open or close door 1 or 2.
+- `1` to `8`, or `K1` to `K8`: rotate the tray to that slot.
 
-- Neu cua chay nguoc huong: dao 2 day motor tren cap `OUT` cua cua do, hoac doi logic chan trong sketch.
-- Neu motor dung vi timeout: kiem tra cong tac hanh trinh co keo chan ve `GND` khi cham khong.
-- Neu khay xoay nguoc: dao logic `DIR`, doi day cuon motor theo tai lieu driver, hoac doi cach lap co khi.
-- Neu Serial khong phan hoi: kiem tra dung port COM, baud `9600`, va cho Arduino reset xong sau khi mo port.
+## 9. Troubleshooting
 
-## 10. Ket noi voi webapp
+- A door moves the wrong way: swap the two motor wires on that door's `OUT` pair, or swap the pin logic in the sketch.
+- A motor stops with a timeout: check that the limit switch pulls its pin to `GND` when pressed.
+- The tray turns the wrong way: change `DIR_INVERT`, or swap one motor coil as described in the driver's documentation.
+- No reply on the serial port: check the port name and the `9600` baud rate, and wait for the Arduino to finish resetting after the port opens.
 
-Webapp doc port Arduino tu file `.env` truoc, vi du:
+## 10. Connection to the web app
+
+The web app reads the port from `.env` first, for example:
 
 ```text
-ARDUINO_PORT=COM4
+ARDUINO_PORT=/dev/ttyACM0
 ARDUINO_TIMEOUT_MS=30000
 ```
 
-Khi chay `python server.py`, backend se tu mo ket noi serial o nen. Neu Arduino reset khi mo COM, sketch se tu dua cua ve trang thai dong, nhung se bo qua nhung cua da dang nhan CTHT dong.
+`python server.py` opens the serial connection in the background. If the Arduino resets when the port opens, the sketch closes doors 1 and 2 again and skips any door that is already closed.
 
-Trong giao dien bac si:
+In the doctor area:
 
-- Nut tung cua chi dieu khien dung cua do.
-- Nut `Dong tat ca` gui lenh `HOME`.
-- Trang thai cua lay tu lenh `STATUS`, khong con dua vao bien nho tren web.
+- each door button controls only its own door;
+- the button *Đóng tất cả* ("Close all") sends `HOME`;
+- the door states come from the `STATUS` reply.

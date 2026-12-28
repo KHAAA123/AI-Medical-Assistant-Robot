@@ -1,17 +1,17 @@
-# Style Web App - Mobile Robot Y Te
+# UI style guide
 
-File nay ghi nho phong cach giao dien hien tai cua du an, chu yeu tu `Web_emoji/index.html` va `Web_emoji/styles.css`. Khi them man hinh, sua component, hoac lam lai UI, uu tien giu dung tinh than nay.
+This guide records the current look of the kiosk UI, mainly from `kiosk_ui/index.html`, `kiosk_ui/styles.css` and `kiosk_ui/emoji.css`. Follow it when adding a screen, changing a component or redesigning the interface.
 
-## Tinh than thiet ke
+## Design principles
 
-- Giao dien la kiosk/web app cho robot y te: sach, than thien, ro rang, de cham tren man hinh cam ung.
-- Cam giac tong the: hien dai, sang, mem, tin cay; khong qua nhieu decoration.
-- Doi tuong su dung co the la benh nhan, bac si, nhan vien benh vien, nen thao tac phai lon, doc nhanh, it gay nham lan.
-- Ngon ngu UI nen ngan gon, truc tiep, uu tien tieng Viet de hieu ngay.
+- The UI is a kiosk web app for a medical robot: clean, friendly, clear and easy to touch.
+- The overall feeling is modern, bright, soft and trustworthy, with little decoration.
+- Users can be patients, doctors or hospital staff, so controls must be large, quick to read and hard to confuse.
+- UI text is short, direct and in Vietnamese.
 
-## Bo mau chu dao
+## Main colors
 
-Dung he mau xanh ngoc - xanh duong nhe tren nen trang/sang.
+Use teal and light blue on a white or very light background.
 
 ```css
 :root {
@@ -31,20 +31,20 @@ Dung he mau xanh ngoc - xanh duong nhe tren nen trang/sang.
 }
 ```
 
-Nguyen tac:
+Rules:
 
-- Nen trang/xanh rat nhat, khong dung nen toi.
-- Mau chinh la teal `#0f9b9a`; trang thai chinh dung teal dam `#077a83`.
-- Mau chu chinh gan den xanh `#102a34`, chu phu dung `#52707a`.
-- Loi/canh bao dung do `#d92d20`, thanh cong dung xanh la `#098f61`.
-- Co the dung xanh duong `#2177d1` cho chi tiet ban do, route, hoac thong tin phu.
+- Backgrounds are white or very pale teal. Do not use a dark background.
+- The main color is teal `#0f9b9a`. Use the darker teal `#077a83` for primary states.
+- Main text is near-black teal `#102a34`. Secondary text is `#52707a`.
+- Errors and warnings use red `#d92d20`. Success uses green `#098f61`.
+- Blue `#2177d1` is available for map details, routes and secondary information.
 
-## Nen va khung ung dung
+## Background and app frame
 
-- Toan bo app nam trong `.robot-frame` co ti le 16:9, giong man hinh gan tren robot.
-- Khung ngoai co vien den xanh dam `#0c2c35`, bo goc rat lon, shadow sau.
-- Nen trang co gradient xanh ngoc rat nhe va grid texture mo de tao cam giac cong nghe/y te.
-- Tren man doc/mobile, bo vien khung va bo goc co the ve `0` de app full screen.
+- The whole app sits in `.robot-frame` with a 16:9 ratio, like the screen mounted on the robot.
+- The outer frame has a dark teal border `#0c2c35`, very large rounded corners and a deep shadow.
+- The page background has a light teal gradient and a faint grid texture.
+- On portrait and mobile screens, remove the frame border and set the radius to `0` so the app fills the screen.
 
 ```css
 .robot-frame {
@@ -58,29 +58,29 @@ Nguyen tac:
 
 ## Typography
 
-- Font chinh: `"Segoe UI", Tahoma, Arial, "Noto Sans", "Helvetica Neue", sans-serif`.
-- Chu lon, dam, than thien voi man hinh cam ung.
-- Heading chinh dung font-weight `800` den `850`, line-height chat `0.98` den `1.05`.
-- Subtitle/body dung font-weight `600` den `750`, mau `--muted`.
-- Eyebrow/label dung uppercase, font-weight `850` den `900`, mau `--accent-strong`.
-- Tranh chu nho qua; UI nay uu tien khoang cach va do doc tu xa.
+- Main font stack: `"Segoe UI", Tahoma, Arial, "Noto Sans", "Helvetica Neue", sans-serif`.
+- Text is large and bold, to suit a touch screen.
+- Main headings use font weight `800` to `850` with a tight line height of `0.98` to `1.05`.
+- Subtitles and body text use font weight `600` to `750` in `--muted`.
+- Eyebrow labels are uppercase, font weight `850` to `900`, in `--accent-strong`.
+- Avoid small text. The UI must be readable from a distance.
 
 ## Layout
 
-- Dung CSS Grid la chinh.
-- Man home co 3 vung: header thuong hieu + thoi gian, noi dung chinh + CTA, hang tac vu phu.
-- Button/tile thuong co layout `icon + text`, icon nam trong o vuong bo goc.
-- Cac man con dung `.screen-panel`: panel trang trong nhe, vien mong, shadow mem.
-- Dung `clamp()` cho padding, gap, font-size, kich thuoc icon de scale theo man hinh kiosk.
-- Mobile/portrait collapse ve 1 cot, app full viewport.
+- Use CSS Grid for the main layout.
+- The home screen has three areas: the header with logo and clock, the main content with the primary button, and a row of secondary actions.
+- Buttons and tiles usually have an icon and text. The icon sits in a rounded square.
+- Sub-screens use `.screen-panel`: a slightly transparent white panel with a thin border and a soft shadow.
+- Use `clamp()` for padding, gaps, font sizes and icon sizes, so the UI scales with the kiosk screen.
+- On mobile and portrait screens, collapse to one column and use the full viewport.
 
-## Component DNA
+## Components
 
-### Nut chinh
+### Primary button
 
-- Nut chinh lon, nen gradient teal, chu trang, radius rat lon.
-- Hover nang len nhe `translateY(-2px)` va tang shadow.
-- Dung cho hanh dong quan trong nhat cua man hinh, vi du `Lay thuoc`.
+- Large, with a teal gradient, white text and a very large radius.
+- On hover it rises slightly with `translateY(-2px)` and gets a stronger shadow.
+- Use it for the most important action on the screen, for example *Lấy thuốc* ("Get medicine").
 
 ```css
 background: linear-gradient(135deg, var(--accent), var(--accent-strong) 62%, #045861);
@@ -88,59 +88,59 @@ border-radius: 42px;
 box-shadow: 0 24px 48px rgba(7, 122, 131, 0.28);
 ```
 
-### Tile tac vu
+### Action tile
 
-- Nen trang gan trong `rgba(255, 255, 255, 0.86-0.94)`.
-- Vien `--line`, radius `30px`, shadow mem.
-- Icon slot nen `--surface-strong`, bo goc `22px`.
-- Text gom `strong` lon dam va `small` mo ta ngan.
-- Dung cho cac tac vu: Dam thoai AI, Huong dan, Bac si, Map, Nhap ma, Quet QR.
+- Nearly transparent white background, `rgba(255, 255, 255, 0.86-0.94)`.
+- `--line` border, `30px` radius and a soft shadow.
+- The icon slot uses `--surface-strong` with a `22px` radius.
+- The text has a large bold `strong` line and a short description in `small`.
+- Used for voice mode, the guide, the doctor area, the map, manual code entry and QR scanning.
 
-### Panel/modal
+### Panel and modal
 
-- Panel noi tren nen man hinh, inset lon, padding lon.
-- Nen trang trong nhe, vien mong, shadow mem.
-- Nut dong la o vuong do nhat, icon Close, radius `22px`.
-- Header trong panel gom label uppercase + heading lon.
+- A panel floats above the background with generous inset and padding.
+- Slightly transparent white background, thin border and soft shadow.
+- The close button is a pale red square with the Close icon and a `22px` radius.
+- The panel header has an uppercase label and a large heading.
 
-### Form va settings
+### Forms and settings
 
-- Input/select cao, radius `20px`, nen xanh rat nhat.
-- Focus dung vien teal va glow nhe.
-- Settings chia thanh cac section card rieng, moi section co label uppercase va title dam.
-- Action footer co nut phu trang/xam va nut chinh teal.
+- Inputs and selects are tall, with a `20px` radius and a very pale teal background.
+- Focus uses a teal border and a light glow.
+- Settings are split into separate cards. Each card has an uppercase label and a bold title.
+- The footer has a white or gray secondary button and a teal primary button.
 
 ### Voice overlay
 
-- Overlay full screen, nen gradient xanh ngoc/trang.
-- Bot face lon, dang nhan dien cao, co animation nhe: breathing, blink, pupil movement, lip talk.
-- Trang thai voice thay doi bang `data-state`: idle, listening, processing, speaking, error.
-- Text voice status rat lon, transcript nho hon ben duoi.
+- Full-screen overlay with a teal and white gradient.
+- A large, recognizable robot face with gentle animation: breathing, blinking, pupil movement and talking.
+- The voice state is set through `data-state`: `idle`, `listening`, `processing`, `speaking` or `error`.
+- The status text is very large, with a smaller transcript below it.
 
-## Phong cach emoji / bot face
+## Robot face
 
-Emoji trong app khong phai la emoji Unicode va cung khong phai icon phang. Day la mot mascot robot ve bang HTML/CSS, nam giua voice overlay, co mat, long may, ma hong, mieng va cac dau nhan cam xuc.
+The face in this app is neither a Unicode emoji nor a flat icon. It is a robot mascot drawn with HTML and CSS in the center of the voice overlay, with eyes, brows, cheeks, a mouth and small expression marks.
 
-Tinh than can giu:
+Keep these qualities:
 
-- De thuong nhung van sach va cong nghe, phu hop robot y te.
-- Mat lon, bieu cam ro, tao cam giac dang lang nghe nguoi dung.
-- Mau chinh cua emoji van theo he teal/cyan, co them hong nhe o ma de than thien.
-- Khong bien bot thanh nhan vat hoat hinh qua tre con, khong dung style 3D nang, khong dung emoji vang mac dinh.
-- Kich thuoc emoji rat lon, la trung tam cua man voice; UI phu khong duoc lan at bot face.
+- Cute but still clean and technical, to suit a medical robot.
+- Large eyes and a clear expression, so that it looks like it is listening.
+- Teal and cyan as the main colors, with a little pink on the cheeks.
+- Not a childish cartoon, no heavy 3D style and no default yellow emoji.
+- Very large and central on the voice screen. Other UI must not cover it.
 
-### Cau truc bot face
+### Structure
 
-- `.voice-emoji`: container lon, aspect-ratio khoang `1.45`, co `drop-shadow` mem.
-- `.bot-face`: khuon mat rong, trong suot, bo goc bat doi xung de tao dang dau robot.
-- `.bot-eye`: hai mat tron lon, nen trang xanh rat nhat, co highlight trang va bong trong.
-- `.bot-pupil`: con nguoi tron nhieu lop radial-gradient, tam den, vien teal/cyan phat sang.
-- `.bot-brow`: long may la net cyan phat sang, hoi nghieng de tao cam xuc.
-- `.bot-cheek`: ma hong radial-gradient, blur nhe, opacity cao vua phai.
-- `.bot-mouth`: mieng co nen do hong dam, vien xam xanh, co animation khi noi.
-- `.bot-expression-mark`: dau sao/cam xuc mau cyan hai ben mat, dung rat tiet che.
+- `.voice-emoji`: large container with an aspect ratio of about `1.45` and a soft `drop-shadow`.
+- `.bot-face`: wide transparent face with asymmetric rounded corners, shaped like a robot head.
+- `.bot-eye`: two large round eyes, very pale teal, with a white highlight and an inner shadow.
+- `.bot-pupil`: round pupil with several radial gradients, a dark center and a glowing teal rim.
+- `.bot-brow`: glowing cyan brow line, slightly tilted to show emotion.
+- `.bot-cheek`: pink radial-gradient cheeks with a light blur and medium-high opacity.
+- `.bot-mouth`: dark pink-red mouth with a gray-teal border, animated while speaking.
+- `.bot-expression-mark`: cyan marks on both sides of the eyes, used sparingly.
 
-### Mau emoji
+### Face colors
 
 ```css
 /* Cyan/teal glow */
@@ -162,46 +162,46 @@ Tinh than can giu:
 #351823;
 ```
 
-Nguyen tac mau:
+Color rules:
 
-- Mat va long may uu tien cyan/teal sang de hop voi mau thuong hieu.
-- Ma hong chi la diem nhan cam xuc, khong duoc thanh mau chu dao.
-- Mieng co mau hong/do dam de doc duoc khi bot dang noi.
-- Glow phai mem, khong neon qua gat.
+- Prefer bright cyan or teal for the eyes and brows, to match the brand color.
+- Pink cheeks are only an accent and must not become a main color.
+- The mouth is dark pink or red, so that people can see when the robot is speaking.
+- The glow is soft, never harsh neon.
 
-### Trang thai cam xuc
+### Expressions
 
-Dung `data-state` tren `.voice-overlay` va `data-expression` tren `.voice-emoji`.
+Use `data-state` on `.voice-overlay` and `data-expression` on `.voice-emoji`.
 
-- `idle`: bot vui/than thien, status "San sang nghe".
-- `listening`: bot hoi tho nhe, mat sang hon, tao cam giac dang tap trung nghe.
-- `processing`: bot nhich len/xuong nhe, mieng neutral, cam giac dang suy nghi.
-- `speaking`: bot hoi tho nhe, ma hong sang hon, mieng co animation noi.
-- `error`: long may doi huong, mieng buon, nhung van giu tone nhe nhang.
+- `idle`: happy and friendly, status *Sẵn sàng nghe* ("Ready to listen").
+- `listening`: gentle breathing and brighter eyes, as if concentrating.
+- `processing`: gentle up-and-down movement and a neutral mouth, as if thinking.
+- `speaking`: gentle breathing, brighter cheeks and an animated mouth.
+- `error`: brows change direction and the mouth looks sad, but the tone stays gentle.
 
-Khong nen them nhieu bieu cam moi neu khong can. Neu them, nen dua tren 3 truc: `happy`, `neutral`, `sad`.
+Add new expressions only when they are needed, and base them on `happy`, `neutral` or `sad`.
 
-### Animation emoji
+### Animation
 
-Animation hien tai can giu nhe va cham:
+Keep the animations light and slow:
 
-- `voiceBreath`: scale nhe khoang `1 -> 1.035 -> 1`.
-- `voiceThink`: dich len khoang `-8px` khi dang xu ly.
-- `botNaturalLook`: con nguoi di chuyen nhe theo chu ky dai de bot co suc song.
-- `botFocusLook`: tang brightness nhe khi listening/processing.
-- `botBlink`: chop mat thinh thoang, chu ky khoang `7s`.
-- `botCheekIdle` va `botCheekBloom`: ma hong thay doi opacity/blur nhe.
-- `botLipTalk`: thay doi width/height cua mieng khi speaking.
+- `voiceBreath`: small scale change, about `1 -> 1.035 -> 1`.
+- `voiceThink`: moves up by about `8px` while processing.
+- `botNaturalLook`: slow pupil movement that makes the robot look alive.
+- `botFocusLook`: slightly brighter eyes while listening or processing.
+- `botBlink`: an occasional blink, about every `7s`.
+- `botCheekIdle` and `botCheekBloom`: small changes in cheek opacity and blur.
+- `botLipTalk`: changes the width and height of the mouth while speaking.
 
-Nguyen tac motion:
+Motion rules:
 
-- Chuyen dong phai lam bot co cam giac song, khong gay roi mat.
-- Khong dung animation nhanh lien tuc ngoai mieng khi speaking.
-- Luon ton trong `prefers-reduced-motion: reduce`.
+- Motion should make the robot feel alive without distracting the user.
+- Apart from the mouth while speaking, avoid fast continuous animation.
+- Always respect `prefers-reduced-motion: reduce`.
 
-### Mau markup emoji
+### Markup
 
-Neu can tao lai bot face, giu cau truc lop nhu sau:
+Keep this structure if the face has to be rebuilt:
 
 ```html
 <div id="voiceEmoji" class="voice-emoji" data-expression="happy" aria-hidden="true">
@@ -223,22 +223,22 @@ Neu can tao lai bot face, giu cau truc lop nhu sau:
 </div>
 ```
 
-### Dieu can tranh voi emoji
+### What to avoid
 
-- Khong thay bang emoji vang mac dinh nhu 🙂, 🤖.
-- Khong dung anh mascot raster neu khong bat buoc, vi CSS bot hien tai de animate theo state.
-- Khong them qua nhieu chi tiet nho tren mat, vi kiosk can doc tu xa.
-- Khong doi sang mat/sang tao vat the qua realistic; bot nen phang, mem, glow nhe.
-- Khong lam bot nho thanh icon phu; trong voice overlay bot la nhan vat chinh.
+- Do not replace the face with a default yellow emoji.
+- Do not use a raster mascot unless it is necessary. The CSS face is easier to animate by state.
+- Do not add many small details to the face, because the kiosk is read from a distance.
+- Do not make the eyes or materials too realistic. The face stays flat and soft with a light glow.
+- Do not shrink the face to a small icon. It is the main character of the voice overlay.
 
-## Icon va asset
+## Icons and assets
 
-- Uu tien icon PNG trong `Web_emoji/assets/Icon`.
-- Icon dang dung: `QR.png`, `Mic.png`, `huong_dan.png`, `Doctor.png`, `Data.png`, `Close.png`, `Back.png`, `Done.png`, `Play.png`, `logo-3i.png`, `Khung.png`.
-- Icon luon nam trong slot co aspect-ratio 1:1, `object-fit: contain`.
-- Neu icon loi load, co fallback text hoac ky tu don gian.
+- Use the PNG icons in `kiosk_ui/assets/Icon`.
+- Icons in use: `Back.png`, `Close.png`, `Data.png`, `Doctor.png`, `Done.png`, `huong_dan.png` (guide), `logo-3i.png`, `Map.png`, `Mic.png`, `Next.png`, `Play.png`, `QR.png` and `Setting.png`.
+- An icon always sits in a 1:1 slot with `object-fit: contain`.
+- Provide a text or simple character fallback in case an icon fails to load.
 
-## Radius va shadow
+## Radius and shadow
 
 ```css
 --radius-xl: 42px;
@@ -248,50 +248,50 @@ Neu can tao lai bot face, giu cau truc lop nhu sau:
 --soft-shadow: 0 16px 36px rgba(20, 68, 78, 0.12);
 ```
 
-Nguyen tac:
+Rules:
 
-- Bo goc lon la mot phan nhan dien cua app.
-- Shadow mem, mau xanh/xam, khong dung shadow den qua nang.
-- Card nho dung `--soft-shadow`; khung app dung `--shadow`.
+- Large rounded corners are part of the app's identity.
+- Shadows are soft and tinted teal-gray. Avoid heavy black shadows.
+- Small cards use `--soft-shadow`. The app frame uses `--shadow`.
 
-## Chuyen dong va tuong tac
+## Motion and interaction
 
-- Chuyen dong ngan, mem: `160ms - 180ms ease`.
-- Hover nang card/nut len `-2px`.
-- Active keypad co the day xuong `1px`.
-- Loading dung spinner teal 12 vach.
-- Ho tro `prefers-reduced-motion: reduce`.
+- Transitions are short and soft: `160ms - 180ms ease`.
+- Hover raises cards and buttons by `-2px`.
+- A pressed keypad key may move down by `1px`.
+- The loading indicator is a teal spinner with 12 bars.
+- Support `prefers-reduced-motion: reduce`.
 
-## Responsive
+## Responsive behavior
 
-- Man ngang/kiosk: giu ti le 16:9, can giua viewport.
-- Man doc/mobile: full viewport, khong vien ngoai, cac grid ve 1 cot.
-- Settings grid tren man nho ve 1 cot, panel co scroll.
-- Luon dung `minmax(0, 1fr)`, `clamp()`, `min()` de tranh tran text.
+- Landscape and kiosk: keep the 16:9 ratio and center the app in the viewport.
+- Portrait and mobile: full viewport, no outer border, all grids in one column.
+- On small screens, the settings grid becomes one column and the panel scrolls.
+- Use `minmax(0, 1fr)`, `clamp()` and `min()` to prevent text overflow.
 
-## Do and Don't
+## Do and don't
 
-Nen:
+Do:
 
-- Dung teal/trang/xanh nhat lam he mau chinh.
-- Tao nut lon, ro, de cham.
-- Dung icon kem text cho hanh dong.
-- Giu text ngan va truc tiep.
-- Dung card/panel trang trong nhe voi shadow mem.
-- Giu heading lon, dam, de doc tu xa.
+- Use teal, white and pale teal as the main colors.
+- Make buttons large, clear and easy to touch.
+- Pair icons with text for actions.
+- Keep text short and direct.
+- Use slightly transparent white cards and panels with soft shadows.
+- Keep headings large and bold, so they can be read from a distance.
 
-Khong nen:
+Don't:
 
-- Khong doi sang theme toi.
-- Khong dung gradient tim/cam/den lam mau chinh.
-- Khong them qua nhieu decoration ngoai grid va gradient nen nhe.
-- Khong lam nut nho, text mong, kho cham.
-- Khong pha bo khung kiosk 16:9 neu dang o Web_emoji.
-- Khong dung radius nho/sac canh cho component chinh.
+- Switch to a dark theme.
+- Use purple, orange or black gradients as main colors.
+- Add decoration beyond the grid and the light background gradient.
+- Use small buttons, thin text or targets that are hard to touch.
+- Break the 16:9 kiosk frame in `kiosk_ui`.
+- Use small or sharp corners on main components.
 
-## Mau component moi
+## Templates for new components
 
-Khi them mot nut tac vu moi, uu tien cau truc nay:
+A new action button:
 
 ```html
 <button class="home-tool" type="button">
@@ -299,29 +299,29 @@ Khi them mot nut tac vu moi, uu tien cau truc nay:
     <img src="/robot/static/assets/Icon/YourIcon.png" alt="" data-optional-icon />
   </span>
   <span>
-    <strong>Tieu de ngan</strong>
-    <small>Mo ta mot dong</small>
+    <strong>Short title</strong>
+    <small>One-line description</small>
   </span>
 </button>
 ```
 
-Khi them mot man con moi:
+A new sub-screen:
 
 ```html
 <section class="screen" data-screen="new-screen">
   <div class="screen-panel">
-    <button class="close-button" type="button" data-close aria-label="Dong">
+    <button class="close-button" type="button" data-close aria-label="Đóng">
       <img src="/robot/static/assets/Icon/Close.png" alt="" data-optional-icon />
-      <span aria-hidden="true">x</span>
+      <span aria-hidden="true">×</span>
     </button>
     <header class="screen-header">
-      <p>Nhom chuc nang</p>
-      <h2>Tieu de man hinh</h2>
+      <p>Feature group</p>
+      <h2>Screen title</h2>
     </header>
   </div>
 </section>
 ```
 
-## Tom tat nhanh
+## Short version
 
-Phong cach can nho: `medical kiosk`, `touch-first`, `teal soft UI`, `large bold Vietnamese typography`, `white translucent cards`, `rounded robot frame`, `icon + text action tiles`, `calm clinical technology`.
+Key phrases to remember: `medical kiosk`, `touch-first`, `teal soft UI`, `large bold Vietnamese typography`, `white translucent cards`, `rounded robot frame`, `icon + text action tiles`, `calm clinical technology`.
