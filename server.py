@@ -1577,28 +1577,6 @@ class RobotAssistantHandler(SimpleHTTPRequestHandler):
             )
 
 
-def rag_tool_schema() -> dict:
-    return {
-        "type": "function",
-        "name": "rag_answer",
-        "description": (
-            "Tra cứu dữ liệu Bệnh viện Hạnh Phúc bằng RAG. Bắt buộc gọi tool này trước khi trả lời "
-            "các câu hỏi về địa chỉ, hotline, giờ làm việc, khoa, bác sĩ, lịch khám, gói dịch vụ, "
-            "chi phí, tiện ích, chính sách hoặc yêu cầu lấy thuốc."
-        ),
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "query": {
-                    "type": "string",
-                    "description": "Câu hỏi tiếng Việt nguyên văn của người dùng.",
-                }
-            },
-            "required": ["query"],
-        },
-    }
-
-
 def gemini_rag_function_declaration() -> dict:
     return {
         "name": "rag_answer",

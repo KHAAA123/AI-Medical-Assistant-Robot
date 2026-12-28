@@ -210,10 +210,6 @@ const RAG_ANSWER_URL = "/robot/api/rag/answer";
 const PHARMACITY_SEARCH_URL = "/robot/api/pharmacity/search";
 const PHARMACITY_ANSWER_URL = "/robot/api/pharmacity/answer";
 const API_MODEL_OPTIONS = {
-  chatgpt: [
-    { value: "gpt-4o-mini", label: "gpt-4o-mini" },
-    { value: "gpt-4.1-mini", label: "gpt-4.1-mini" },
-  ],
   gemini: [
     { value: "gemini-2.5-flash", label: "gemini-2.5-flash" },
     { value: "gemini-2.5-pro", label: "gemini-2.5-pro" },
@@ -488,8 +484,8 @@ function initDoctorPanel() {
 
 function getDefaultDoctorSettings() {
   return {
-    apiProvider: "chatgpt",
-    apiModel: "gpt-4o-mini",
+    apiProvider: "gemini",
+    apiModel: "gemini-2.5-flash",
     apiBaseUrl: "",
     volume: 70,
     arduinoPort: "",
@@ -524,7 +520,7 @@ function saveDoctorSettings(settings) {
 
 function applyDoctorSettingsToForm() {
   const settings = state.doctorSettings || getDefaultDoctorSettings();
-  const provider = API_MODEL_OPTIONS[settings.apiProvider] ? settings.apiProvider : "chatgpt";
+  const provider = API_MODEL_OPTIONS[settings.apiProvider] ? settings.apiProvider : "gemini";
   apiProviderSelectEl.value = provider;
   populateApiModelOptions(provider, settings.apiModel);
   apiBaseUrlInputEl.value = settings.apiBaseUrl || "";
@@ -608,7 +604,7 @@ function updateVolumeLabel() {
 }
 
 function populateApiModelOptions(provider, selectedModel = "") {
-  const options = API_MODEL_OPTIONS[provider] || API_MODEL_OPTIONS.chatgpt;
+  const options = API_MODEL_OPTIONS[provider] || API_MODEL_OPTIONS.gemini;
   apiModelSelectEl.innerHTML = options
     .map((option) => `<option value="${option.value}">${option.label}</option>`)
     .join("");
